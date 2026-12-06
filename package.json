@@ -51,7 +51,7 @@
     "lodash": "^4.17.20",
     "main-bower-files": "^2.9.0",
     "moment": "^2.31.0",
-    "mongoose": "6",
+    "mongoose": "^6.13.13",
     "morgan": "x.x.x",
     "multer": "^2.5.0",
     "nodemailer": "^10.1.4",
@@ -151,6 +151,8 @@
     "min-document": "^2.19.2",
     "picomatch": "^2.3.2",
     "socket.io-stream/debug": "^2.6.9",
-    "express-busboy/uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "cross-spawn": "^7.1.0",
+    "terser": "^5.51.3"
   }
 }
