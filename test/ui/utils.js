@@ -8,7 +8,7 @@ module.exports.vanilla = async (method, dataset, page) => {
   await file_input.uploadFile(dataset.path);
   await page.click("#submit-button");
   await page.waitForSelector("#summary-div", { timeout: 1000 * 60 * 60 });
-  await page.waitFor(1000);
+  await new Promise((resolve) => setTimeout(resolve, 1000));
 };
 
 module.exports.vanilla_tree = async (method, dataset, page) => {
@@ -23,7 +23,7 @@ module.exports.vanilla_tree = async (method, dataset, page) => {
   });
   await page.click("#branch-selection-submit-button");
   await page.waitForSelector("#summary-div", { timeout: 1000 * 60 * 60 });
-  await page.waitFor(1000);
+  await new Promise((resolve) => setTimeout(resolve, 1000));
 };
 
 module.exports.vanilla_subset = async (method, dataset, page) => {
