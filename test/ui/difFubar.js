@@ -59,7 +59,7 @@ const difFubarWorkflow = async (dataset, page, advancedOptions = {}) => {
   
   // Step 5: Wait for tree tagging interface
   await page.waitForSelector("#tree_container", { timeout: 30000 });
-  await page.waitFor(2000); // Allow tree to render
+  await new Promise((resolve) => setTimeout(resolve, 2000)); // Allow tree to render
   
   // Step 6: Tag branches for difFUBAR analysis
   // Create first branch group (G1)
@@ -316,7 +316,7 @@ describe("DifFUBAR UI Integration Tests", () => {
         await page.evaluate(() => {
           document.querySelector('#selection_new a').click();
         });
-        await page.waitFor(100);
+        await new Promise((resolve) => setTimeout(resolve, 100));
       }
       
       // Should still be responsive
