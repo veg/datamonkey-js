@@ -3,6 +3,17 @@ const webpack = require("webpack");
 const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 
+// hyphy-vision's prebuilt bundle calls `_.partial(fn, _, _, ...)`, which only works when
+// require("underscore") returns the underscore function itself. underscore >= 1.13 resolves
+// to its ES module build under webpack, so `_` becomes a module namespace object that
+// `_.partial` does not recognise as its placeholder, the arguments shift, and the SLAC tree
+// crashes. Point hyphy-vision at its own UMD build instead.
+const hyphyVisionDir = path.dirname(require.resolve("hyphy-vision/package.json"));
+const hyphyVisionUnderscore = path.join(
+  path.dirname(require.resolve("underscore/package.json", { paths: [hyphyVisionDir] })),
+  "underscore-umd.js"
+);
+
 const config = {
   mode: process.env.NODE_ENV || "development",
   entry: {
@@ -30,6 +41,10 @@ const config = {
   },
   module: {
     rules: [
+      {
+        test: /[\\/]hyphy-vision[\\/]dist[\\/]hyphyvision\.js$/,
+        resolve: { alias: { underscore$: hyphyVisionUnderscore } },
+      },
       {
         test: /\.(sass|scss|css)$/,
         use: [
@@ -112,8 +127,8 @@ const config = {
   },
 };
 
-if (process.env.NODE_ENV === "production") {
-  config.plugins.push(new webpack.optimize.ModuleConcatenationPlugin());
-}
+// Production mode already enables module concatenation. Adding the plugin a second time
+// made webpack emit `__webpack_require__(null)` for some concatenated d3 modules, which
+// broke the whole bundle at load.
 
 module.exports = config;
