@@ -143,7 +143,7 @@ class FADEForm extends React.Component {
 
     var xhr = new XMLHttpRequest();
 
-    xhr.open("post", "/fade", true);
+    xhr.open("post", "/fade/uploadfile", true);
 
     xhr.upload.onprogress = function (e) {
       if (e.lengthComputable) {
@@ -168,14 +168,8 @@ class FADEForm extends React.Component {
         $("#file-progress").css("display", "none");
         $("#seq-file").css("display", "block");
         $(".progress .progress-bar").css("width", "0%");
-      } else if ("error" in result.analysis) {
-        $("#modal-error-msg").text(result.error);
-        $("#errorModal").modal();
-        $("#file-progress").css("display", "none");
-        $("#seq-file").css("display", "block");
-        $(".progress .progress-bar").css("width", "0%");
-      } else if ("upload_redirect_path" in result) {
-        window.location.href = result.upload_redirect_path;
+      } else if ("_id" in result) {
+        window.location.href = "/fade/" + result._id + "/select-root";
       } else {
         $("#modal-error-msg").text(
           "We received data in an unexpected format from the server."
@@ -202,8 +196,9 @@ class FADEForm extends React.Component {
         action={this.props.post_to}
       >
         <div className="alert alert-warning" role="alert">
-          Uploaded file must contain both an <b>amino acid</b> multiple sequence
-          alignment and a <b>rooted</b> tree
+          Uploaded file must contain an <b>amino acid</b> multiple sequence
+          alignment. It may include a tree; on the next page you will choose
+          the tree and the outgroup that roots it.
         </div>
         <div id="seq-file-div" className="upload-div">
           <label className="font-weight-bold mr-1 mb-2">
@@ -407,7 +402,7 @@ class FADEForm extends React.Component {
           className="run-analysis-button-text dm-continue-btn btn float-right"
           onClick={this.submit}
         >
-          Run Analysis <span className="fa fa-play" />
+          Continue <span className="fa fa-arrow-right" />
         </button>
         <div style={{ paddingBottom: "30px" }} />
       </form>

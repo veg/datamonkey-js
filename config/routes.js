@@ -97,7 +97,10 @@ module.exports = function (app) {
   const fade = require(path.join(__dirname, "../app/routes/fade"));
   app.get("/fade", fade.form);
   app.post("/fade", fade.invoke);
+  app.post("/fade/uploadfile", fade.uploadFile);
   app.get("/fade/usage", fade.getUsage);
+  app.get("/fade/:id/select-root", fade.selectRoot);
+  app.post("/fade/:id/select-root", fade.invokeFade);
   app.get("/fade/:id", fade.getPage);
   app.get("/fade/:id/original_file/:name", fade.getMSAFile);
   app.get("/fade/:id/fasta", fade.fasta);
