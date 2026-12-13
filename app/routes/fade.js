@@ -63,9 +63,19 @@ function createFade(req, res, submit) {
     fade.msa = msa;
 
     if (submit) {
+      var tree = postdata.tagged_nwk_tree || msa.nj || "",
+        root_node = (postdata.root_node || "").trim(),
+        invalid = tree
+          ? newick.validateRoot(tree, root_node)
+          : "No tree is available for this alignment.";
+      if (invalid) {
+        logger.error(invalid);
+        res.json(400, { error: invalid });
+        return;
+      }
       fade.status = fade.status_stack[0];
-      fade.tagged_nwk_tree = postdata.tagged_nwk_tree || "";
-      fade.root_node = postdata.root_node || "";
+      fade.tagged_nwk_tree = tree;
+      fade.root_node = newick.isRooted(tree) ? "" : root_node;
     }
     fade.number_of_grid_points = postdata.number_of_grid_points;
     fade.number_of_mcmc_chains = postdata.number_of_mcmc_chains;

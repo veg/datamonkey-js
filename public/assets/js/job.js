@@ -145,7 +145,7 @@ function setupJob() {
   });
 
   socket.on("script error", function (data) {
-    $("#modal-error-msg").html(data.msg);
+    $("#modal-error-msg").text(data.msg);
     $("#errorModal").modal();
     location.reload();
   });
