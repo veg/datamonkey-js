@@ -1,6 +1,7 @@
 var error = require(__dirname + " /../../lib/error.js"),
   helpers = require(__dirname + "/../../lib/helpers.js"),
   logger = require("../../lib/logger"),
+  newick = require("../../lib/newick"),
   setup = require(__dirname + "/../../config/setup.js");
 
 var mongoose = require("mongoose"),
@@ -15,7 +16,12 @@ exports.form = function (req, res) {
   res.render("fade/form.ejs", { post_to: post_to });
 };
 
-exports.invoke = function (req, res) {
+/**
+ * Parses the uploaded alignment and saves a Fade document. When `submit` is
+ * true the job is sent to the cluster right away (API path); otherwise the
+ * user continues to the root selection page.
+ */
+function createFade(req, res, submit) {
   var connect_callback = function (data) {
     if (data == "connected") {
       logger.log("connected");
@@ -56,7 +62,11 @@ exports.invoke = function (req, res) {
 
     fade.msa = msa;
 
-    fade.status = fade.status_stack[0];
+    if (submit) {
+      fade.status = fade.status_stack[0];
+      fade.tagged_nwk_tree = postdata.tagged_nwk_tree || "";
+      fade.root_node = postdata.root_node || "";
+    }
     fade.number_of_grid_points = postdata.number_of_grid_points;
     fade.number_of_mcmc_chains = postdata.number_of_mcmc_chains;
     fade.length_of_each_chain = postdata.length_of_each_chain;
@@ -80,20 +90,114 @@ exports.invoke = function (req, res) {
           logger.error(err);
           logger.error("fade rename failed");
           res.json(500, { error: err });
-        } else {
-          var to_send = fade;
-          to_send.upload_redirect_path = fade.upload_redirect_path;
+        } else if (submit) {
           res.json(200, {
             analysis: fade,
             upload_redirect_path: fade.upload_redirect_path,
           });
-
-          // Send the MSA and analysis type
           FADE.submitJob(fade_result, connect_callback);
+        } else {
+          res.json(200, fade);
         }
       }
 
       helpers.moveSafely(req.files.files.file, fade_result.filepath, move_cb);
+    });
+  });
+}
+
+/**
+ * Upload and submit in one step (API). The tree defaults to the NJ tree.
+ * app.post('/fade', fade.invoke);
+ */
+exports.invoke = function (req, res) {
+  createFade(req, res, true);
+};
+
+/**
+ * First step of the web flow: store the alignment and options without
+ * submitting. app.post('/fade/uploadfile', fade.uploadFile);
+ */
+exports.uploadFile = function (req, res) {
+  createFade(req, res, false);
+};
+
+/**
+ * Trees the user can pick from for a given job. The user's own tree is
+ * preferred when present.
+ */
+function treesFor(fade) {
+  var msa = fade.msa[0] || {};
+  return { user: msa.usertree || "", nj: msa.nj || "" };
+}
+
+/**
+ * Second step: choose the tree and its root.
+ * app.get('/fade/:id/select-root', fade.selectRoot);
+ */
+exports.selectRoot = function (req, res) {
+  FADE.findOne({ _id: req.params.id }, function (err, fade) {
+    if (err || !fade) {
+      res.json(404, error.errorResponse("Invalid ID : " + req.params.id));
+    } else if (fade.status) {
+      res.redirect("/fade/" + fade._id);
+    } else {
+      res.render("fade/select_root.ejs", { fade: fade, trees: treesFor(fade) });
+    }
+  });
+};
+
+/**
+ * Validates the chosen tree and root, then submits the job.
+ * app.post('/fade/:id/select-root', fade.invokeFade);
+ */
+exports.invokeFade = function (req, res) {
+  var postdata = req.body,
+    id = req.params.id;
+
+  FADE.findOne({ _id: id }, function (err, fade) {
+    if (err || !fade) {
+      return res.json(404, { error: "Invalid ID : " + id });
+    }
+    if (fade.status) {
+      return res.json(400, { error: "This job has already been submitted." });
+    }
+
+    // The tree comes from the stored alignment, never from the client.
+    var trees = treesFor(fade),
+      which = postdata.tree === "nj" ? "nj" : "user",
+      tree = trees[which];
+
+    if (!tree) {
+      return res.json(400, {
+        error: "The selected tree is not available for this alignment.",
+      });
+    }
+
+    var root_node = (postdata.root_node || "").trim(),
+      invalid = newick.validateRoot(tree, root_node);
+    if (invalid) {
+      return res.json(400, { error: invalid });
+    }
+
+    fade.tagged_nwk_tree = tree;
+    fade.root_node = newick.isRooted(tree) ? "" : root_node;
+    fade.status = fade.status_stack[0];
+
+    fade.save(function (err, result) {
+      if (err) {
+        logger.error(err);
+        return res.json(500, { error: "Unable to save the job." });
+      }
+      res.json(200, {
+        fade: result,
+        upload_redirect_path: result.upload_redirect_path,
+      });
+      FADE.submitJob(result, function (data) {
+        if (data == "connected") {
+          logger.log("connected");
+        }
+      });
     });
   });
 };
@@ -106,6 +210,9 @@ exports.getPage = function (req, res) {
   FADE.findOne({ _id: fadeid }, function (err, fade) {
     if (err || !fade) {
       res.json(500, error.errorResponse("Invalid ID : " + fadeid));
+    } else if (!fade.status) {
+      // Uploaded but never submitted: the root still has to be chosen
+      res.redirect("/fade/" + fade._id + "/select-root");
     } else {
       // Should return results page
       res.render("fade/jobpage.ejs", { job: fade });

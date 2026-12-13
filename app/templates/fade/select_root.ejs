@@ -1,0 +1,52 @@
+<%- include("../includes/header.ejs") %>
+
+<div class="container">
+
+  <%- include("header.ejs") %>
+
+  <h5 class="phylotree-header">Choose the Root of the Tree</h5>
+
+  <div class="container" id="root-selection-container"></div>
+
+</div>
+
+<%- include("../includes/modal.ejs") %>
+<%- include("../includes/footer.ejs") %>
+
+<script>
+  var fade_id = <%- JSON.stringify(String(fade._id)) %>;
+  var fade_trees = <%- JSON.stringify(trees).replace(/</g, "\\u003c") %>;
+
+  // Post the chosen tree and root, then continue to the job page.
+  var datamonkey_post_fade_root = function (tree, root_node) {
+    var formData = new FormData();
+    formData.append("tree", tree);
+    formData.append("root_node", root_node);
+
+    var xhr = new XMLHttpRequest();
+    xhr.open("post", "/fade/" + fade_id + "/select-root", true);
+    xhr.onload = function () {
+      var result = {};
+      try {
+        result = JSON.parse(this.responseText);
+      } catch (e) {
+        result = { error: "We received data in an unexpected format from the server." };
+      }
+      if (result.upload_redirect_path) {
+        window.location.href = result.upload_redirect_path;
+      } else {
+        datamonkey.errorModal(result.error || "The job could not be submitted.");
+      }
+    };
+    xhr.send(formData);
+  };
+
+  render_fade_root_selection(
+    "root-selection-container",
+    fade_trees.user,
+    fade_trees.nj,
+    datamonkey_post_fade_root,
+    800,
+    600
+  );
+</script>
