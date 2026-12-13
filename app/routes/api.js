@@ -42,6 +42,25 @@ function apiSubmit(req, res) {
     dest = os.tmpdir(),
     fullFileName = path.join(dest, fileName);
 
+  // The extension becomes part of a file path; keep it to a short plain suffix.
+  if (
+    typeof postdata.fileExtension !== "string" ||
+    !/^[A-Za-z0-9]{1,12}(\.[A-Za-z0-9]{1,12})?$/.test(postdata.fileExtension)
+  ) {
+    res.json(400, { error: "fileExtension must be a plain file suffix" });
+    return;
+  }
+  var parsed_url;
+  try {
+    parsed_url = new URL(url_fasta);
+  } catch (e) {
+    parsed_url = null;
+  }
+  if (!parsed_url || !/^https?:$/.test(parsed_url.protocol)) {
+    res.json(400, { error: "fastaLoc must be an http or https URL" });
+    return;
+  }
+
   // Download the alignment at `url` to `dest`, refusing files whose advertised
   // size exceeds setup.api_max_file_size.
   async function getRequest(url, dest, callback) {
