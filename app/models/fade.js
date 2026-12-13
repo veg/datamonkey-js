@@ -1,6 +1,7 @@
 var mongoose = require("mongoose"),
   path = require("path"),
   logger = require("../../lib/logger"),
+  newick = require("../../lib/newick"),
   helpers = require(__dirname + "/../../lib/helpers.js");
 
 var AnalysisSchema = require(__dirname + "/analysis");
@@ -97,6 +98,17 @@ Fade.statics.spawn = function (fn, options, callback) {
       return;
     }
 
+    const tree = options.tagged_nwk_tree || options.nwk_tree || msa.nj || "",
+      root_node = (options.root_node || "").trim(),
+      invalid = tree
+        ? newick.validateRoot(tree, root_node)
+        : "No tree is available for this alignment.";
+    if (invalid) {
+      logger.error(invalid);
+      callback(invalid);
+      return;
+    }
+
     fade.msa = msa;
     fade.status = fade.status_stack[0];
 
@@ -109,8 +121,8 @@ Fade.statics.spawn = function (fn, options, callback) {
       options.concentration_of_dirichlet_prior;
     fade.substitution_model = options.substitution_model;
     fade.posterior_estimation_method = options.posterior_estimation_method;
-    fade.tagged_nwk_tree = options.tagged_nwk_tree || options.nwk_tree || "";
-    fade.root_node = options.root_node || "";
+    fade.tagged_nwk_tree = tree;
+    fade.root_node = newick.isRooted(tree) ? "" : root_node;
 
     fade.save((err, fade_result) => {
       if (err) {
