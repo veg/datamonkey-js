@@ -62,5 +62,12 @@ describe("newick helpers", function () {
     it("reports unreadable trees", function () {
       newick.validateRoot("(A,B", "A").should.match(/Malformed/);
     });
+    it("handles many unclosed comment brackets in linear time", function () {
+      var start = Date.now();
+      newick
+        .validateRoot("(" + "[{".repeat(100000) + "A,B,C);", "A")
+        .should.be.a.String();
+      (Date.now() - start).should.be.below(1000);
+    });
   });
 });
