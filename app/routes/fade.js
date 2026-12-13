@@ -190,25 +190,38 @@ exports.invokeFade = function (req, res) {
       return res.json(400, { error: invalid });
     }
 
-    fade.tagged_nwk_tree = tree;
-    fade.root_node = newick.isRooted(tree) ? "" : root_node;
-    fade.status = fade.status_stack[0];
-
-    fade.save(function (err, result) {
-      if (err) {
-        logger.error(err);
-        return res.json(500, { error: "Unable to save the job." });
-      }
-      res.json(200, {
-        fade: result,
-        upload_redirect_path: result.upload_redirect_path,
-      });
-      FADE.submitJob(result, function (data) {
-        if (data == "connected") {
-          logger.log("connected");
+    // Claim the job atomically so a repeated POST cannot submit it twice.
+    FADE.findOneAndUpdate(
+      { _id: id, status: { $in: [null, ""] } },
+      {
+        $set: {
+          tagged_nwk_tree: tree,
+          root_node: newick.isRooted(tree) ? "" : root_node,
+          status: fade.status_stack[0],
+        },
+      },
+      { new: true },
+      function (err, result) {
+        if (err) {
+          logger.error(err);
+          return res.json(500, { error: "Unable to save the job." });
         }
-      });
-    });
+        if (!result) {
+          return res.json(400, {
+            error: "This job has already been submitted.",
+          });
+        }
+        res.json(200, {
+          fade: result,
+          upload_redirect_path: result.upload_redirect_path,
+        });
+        FADE.submitJob(result, function (data) {
+          if (data == "connected") {
+            logger.log("connected");
+          }
+        });
+      }
+    );
   });
 };
 
