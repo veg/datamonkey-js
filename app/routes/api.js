@@ -14,9 +14,11 @@ const mongoose = require("mongoose"),
   SLAC = mongoose.model("SLAC");
 
 const crypto = require("crypto"),
+  fs = require("fs"),
   os = require("os"),
   path = require("path"),
-  request = require("request"),
+  { Readable } = require("stream"),
+  { pipeline } = require("stream/promises"),
   setup = require("./../../config/setup"),
   _ = require("underscore"),
   logger = require("../../lib/logger");
@@ -40,48 +42,41 @@ function apiSubmit(req, res) {
     dest = os.tmpdir(),
     fullFileName = path.join(dest, fileName);
 
-  function headRequest(url, cb) {
-    request(
-      {
-        method: "HEAD",
-        uri: url,
-      },
-      function (err, response) {
-        if (err) {
-          var error =
-            "error: with retrieving HEAD request for content-length please ensure your file location provides this. ERR: " +
-            err;
-          cb(error);
-          return;
-        }
-        if (response.headers["content-length"] > setup.api_max_file_size) {
-          var error =
-            "Error: Requested download file is too large. Max is currently set to " +
-            setup.api_max_file_size +
-            "bytes";
-          cb(error);
-          return;
-        } else {
-          cb();
-          return;
-        }
+  // Download the alignment at `url` to `dest`, refusing files whose advertised
+  // size exceeds setup.api_max_file_size.
+  async function getRequest(url, dest, callback) {
+    let head;
+    try {
+      head = await fetch(url, { method: "HEAD" });
+    } catch (err) {
+      logger.warn("error :: HEAD request failed");
+      return callback(
+        "error: with retrieving HEAD request for content-length please ensure your file location provides this. ERR: " +
+          err
+      );
+    }
+    if (Number(head.headers.get("content-length")) > setup.api_max_file_size) {
+      logger.warn("error :: File size too large for request");
+      return callback(
+        "Error: Requested download file is too large. Max is currently set to " +
+          setup.api_max_file_size +
+          "bytes"
+      );
+    }
+    try {
+      const response = await fetch(url);
+      if (!response.ok || !response.body) {
+        throw new Error("HTTP " + response.status);
       }
-    );
-  }
-
-  function getRequest(url, dest, callback) {
-    headRequest(url, function (err) {
-      if (err) {
-        logger.warn("error :: File size too large for request");
-        return callback(err);
-      }
-      request(url, function (err) {
-        if (err) {
-          logger.warn("error :: Request failed due to URL");
-          return callback(err);
-        }
-      }).pipe(fs.createWriteStream(dest).on("finish", callback));
-    });
+      await pipeline(
+        Readable.fromWeb(response.body),
+        fs.createWriteStream(dest)
+      );
+    } catch (err) {
+      logger.warn("error :: Request failed due to URL");
+      return callback("error: could not download " + url + ": " + err.message);
+    }
+    callback();
   }
 
   getRequest(url_fasta, fullFileName, function (err) {
@@ -814,27 +809,25 @@ exports.issueKey = function issueKey(req, res) {
  */
 exports.checkCapcha = function checkCapcha(req, res, next) {
   const PRIVATE_KEY = setup.api_recapcha_pri;
-  var captcha_obj = { secret: PRIVATE_KEY, response: req.body.cap };
 
-  request.post(
-    "https://www.google.com/recaptcha/api/siteverify",
-    {
-      form: captcha_obj,
-    },
-    (error, response, body) => {
-      if (error) {
-        res.json(417, "Error with verification request");
-        return;
-      }
-      if (JSON.parse(body).success == true) {
-        next();
-        return;
-      } else {
-        res.json(417, "Invalid Capcha");
-        return;
-      }
-    }
-  );
+  fetch("https://www.google.com/recaptcha/api/siteverify", {
+    method: "POST",
+    body: new URLSearchParams({
+      secret: PRIVATE_KEY || "",
+      response: req.body.cap || "",
+    }),
+  })
+    .then((response) => response.json())
+    .then(
+      (body) => {
+        if (body.success == true) {
+          next();
+        } else {
+          res.json(417, "Invalid Capcha");
+        }
+      },
+      () => res.json(417, "Error with verification request")
+    );
 };
 
 /*
