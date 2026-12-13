@@ -282,6 +282,7 @@ Msa.methods.dataReader = function (file, datatype, cb) {
         "An unexpected error occured when parsing the sequence alignment!",
         results
       );
+      return;
     }
 
     if ("error" in results) {

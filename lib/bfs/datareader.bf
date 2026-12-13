@@ -458,6 +458,12 @@ else
 	}
 }
 
+// HyPhy >= 2.5.96 leaves DATAFILE_TREE as an empty matrix (Abs = -inf, which
+// is truthy) when the file has no tree; older versions left an empty string.
+if (Type (DATAFILE_TREE) != "String") {
+	DATAFILE_TREE = "";
+}
+
 goodTree = Abs (DATAFILE_TREE);
 
 if (_pCount == 1)
