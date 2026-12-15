@@ -6,6 +6,7 @@
       <ul class="list-unstyled">
         <li><span class="fa fa-dashboard"></span><h6> Job is currently </h6><span id="job-status-text"><%= job.status %></span></li>
         <li><span class="fa fa-tag"></span><h6> Ticket Number </h6><span id="torque_id"><% if(job.torque_id) { %> <%= job.torque_id %> <% } else { %> Waiting for Ticket Number <% } %> </span></li>
+        <% if (job.root_node) { %><li><span class="fa fa-tree"></span><h6> Tree rooted on </h6><span id="job-root-node"><%= job.root_node %></span></li><% } %>
       </ul>
     </div>
 
@@ -28,6 +29,9 @@
 
 <% if (job.status == 'aborted') { %>
 
+  <% if (job.error_message) { %>
+  <div class="row alert alert-danger" id="job-error-message" role="alert"><strong>Error:</strong>&nbsp;<%= job.error_message %></div>
+  <% } %>
   <div class="row alert alert-danger"><%- job.generic_error_msg %></div>
 
   <div class="row">
@@ -43,7 +47,7 @@
     </div>
 
     <div class="card-body bg-light" style="overflow-x: hidden;">
-      <pre><code class="card-body"><%- job.stderr %></code></pre>
+      <pre><code class="card-body"><%= job.stderr %></code></pre>
     </div>
   </div>
 
