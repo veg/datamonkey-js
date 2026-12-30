@@ -135,7 +135,7 @@
     "socket.io-parser": "^4.2.7",
     "underscore": "^1.13.8",
     "lodash": "^4.18.1",
-    "ws": "^8.23.0",
+    "ws": "^8.23.2",
     "@babel/runtime": "^7.29.15",
     "validator": "^13.15.35",
     "xml2js": "^0.5.0",
