@@ -49,7 +49,7 @@
     "jquery.ui.widget": "^1.10.3",
     "lodash": "^4.17.20",
     "moment": "^2.31.0",
-    "mongoose": "^6.13.13",
+    "mongoose": "^6.13.15",
     "morgan": "x.x.x",
     "multer": "^2.5.0",
     "nodemailer": "^10.1.4",
