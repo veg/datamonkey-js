@@ -153,7 +153,7 @@
     "**/phylotree/bootstrap": "^4.6.2",
     "fast-csv": "^4.3.6",
     "websocket-driver": "^0.8.0",
-    "mocha/glob": "^14.0.6",
+    "glob": "^14.0.9",
     "mocha/**/minimatch": "^11.0.25",
     "**/flat-cache/rimraf": "^6.1.4"
   }
