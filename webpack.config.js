@@ -1,7 +1,6 @@
 const path = require("path");
 const webpack = require("webpack");
 const MiniCssExtractPlugin = require("mini-css-extract-plugin");
-const HtmlWebpackPlugin = require("html-webpack-plugin");
 
 // hyphy-vision's prebuilt bundle calls `_.partial(fn, _, _, ...)`, which only works when
 // require("underscore") returns the underscore function itself. underscore >= 1.13 resolves
